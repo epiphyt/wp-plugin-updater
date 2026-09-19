@@ -22,8 +22,8 @@ final class Config {
 	public const OPTION_PREFIX = 'epiphyt_updater_';
 	
 	private const DEFAULT_LICENSE_SERVERS = [
-		'https://epiph.yt/wocommerce/?wc-api=software-api',
-		'https://epiph.yt/en/wocommerce/?wc-api=software-api',
+		'https://epiph.yt/woocommerce/?wc-api=software-api',
+		'https://epiph.yt/en/woocommerce/?wc-api=software-api',
 	];
 	
 	/**
