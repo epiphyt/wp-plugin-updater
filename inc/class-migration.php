@@ -133,9 +133,16 @@ final class Migration {
 	/**
 	 * Run the migration for a single storage scope.
 	 * 
-	 * Both scopes are migrated on a multisite, because the original libraries
-	 * branched on is_network_admin() in some places and is_multisite() in
-	 * others, so data can legitimately sit in either.
+	 * Exactly one scope is migrated, chosen by is_multisite(), which is the same
+	 * branch Storage reads with – so whatever is copied here is what the
+	 * read-through fallback would have found anyway.
+	 * 
+	 * The consequence on a multisite: legacy data the original libraries wrote
+	 * to per-site options, because they branched on is_network_admin() in some
+	 * places and is_multisite() in others, is neither migrated nor read back.
+	 * Such a site re-checks its license once and rebuilds the response, which is
+	 * a cache – the credentials themselves are owned by the host plugin and are
+	 * never touched here.
 	 * 
 	 * @param	bool	$network Whether to operate on network options
 	 */

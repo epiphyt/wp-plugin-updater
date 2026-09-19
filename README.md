@@ -360,6 +360,12 @@ it never overwrites an existing value. Define `EPIPHYT_UPDATER_SKIP_MIGRATION` t
 disable it; correctness does not depend on it having run, because the legacy names
 are read as a fallback anyway.
 
+Both the migration and the fallback use one storage scope, chosen by
+`is_multisite()`. On a multisite that means the network options only – legacy data
+the old libraries wrote to per-site options is not picked up. Nothing breaks: the
+license response is a cache that the next check rebuilds, and the credentials are
+owned by your plugin and never touched here.
+
 ## Development
 
 ```bash
