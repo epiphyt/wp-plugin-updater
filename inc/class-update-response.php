@@ -49,7 +49,9 @@ final class Update_Response {
 		}
 		
 		if ( $this->config->is_debug() ) {
-			$download_url = \str_replace( '.zip', '-dev.zip', $download_url );
+			// anchored to the end of the path: a '.zip' inside a query value or
+			// an earlier path segment is not the package name
+			$download_url = (string) \preg_replace( '/\.zip(?=$|[?#])/', '-dev.zip', $download_url, 1 );
 		}
 		
 		if ( self::has_credentials_parameters( $download_url ) ) {
