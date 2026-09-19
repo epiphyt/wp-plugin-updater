@@ -46,8 +46,8 @@ use epiphyt\Plugin_Updater\Strings;
 		settings_url: \admin_url( 'options-general.php?page=my-plugin&tab=license' ),
 		settings_page_slug: 'my-plugin',
 		strings: new Strings( [
-			Strings::ACTIVATION_FAILED_NOTICE => \esc_html__( 'License activation of %s failed:', 'my-plugin' ),
-			Strings::UNKNOWN_ERROR => \esc_html__( 'Unknown error.', 'my-plugin' ),
+			Strings::ACTIVATION_FAILED_NOTICE => \__( 'License activation of %s failed:', 'my-plugin' ),
+			Strings::UNKNOWN_ERROR => \__( 'Unknown error.', 'my-plugin' ),
 			// …
 		] )
 	);
@@ -95,6 +95,10 @@ Only the first five arguments are required.
 
 `Strings` holds twelve keys, each with an untranslated English fallback. Passing
 an unknown key triggers `_doing_it_wrong()` rather than failing silently.
+
+Pass them **unescaped** – `__()`, not `esc_html__()`. This package escapes when it
+renders, so a pre-escaped string is encoded twice and an apostrophe reaches the
+screen as `&#039;`.
 
 `ACTIVATION_FAILED_NOTICE`, `ACTIVATION_FAILED_ROW`, `ACTIVATION_FAILED_ROW_HINT`,
 `DEACTIVATION_FAILED_NOTICE`, `EDIT_CREDENTIALS`, `EXPIRED_NOTICE`,
