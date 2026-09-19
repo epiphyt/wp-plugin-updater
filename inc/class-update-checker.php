@@ -182,10 +182,16 @@ final class Update_Checker {
 	 * Check whether the user explicitly requested a fresh check.
 	 * 
 	 * Evaluated before any throttling, so the button in the admin always works.
+	 * Restricted to users who may actually update plugins, since bypassing the
+	 * throttling means an uncached request to the update server.
 	 * 
 	 * @return	bool Whether a fresh check was requested
 	 */
 	private function is_force_check(): bool {
+		if ( ! \current_user_can( 'update_plugins' ) ) {
+			return false;
+		}
+		
 		return ! empty( $_GET['force-check'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	}
 	
