@@ -8,7 +8,38 @@
 	-->
 	<rule ref="PSR1.Methods.CamelCapsMethodName">
 		<exclude-pattern>*/doubles/*</exclude-pattern>
+		<exclude-pattern>*/bootstrap.php</exclude-pattern>
+	</rule>
+
+	<!--
+		The bootstrap stands in for WordPress classes that do not exist here.
+		Their names are dictated by WordPress – global namespace, WP_ prefix,
+		snake_case methods – so PSR-1 cannot apply to them.
+	-->
+	<rule ref="PSR1.Classes.ClassDeclaration.MissingNamespace">
+		<exclude-pattern>*/bootstrap.php</exclude-pattern>
+	</rule>
+
+	<rule ref="PSR1.Classes.ClassDeclaration.MultipleClasses">
+		<exclude-pattern>*/bootstrap.php</exclude-pattern>
+	</rule>
+
+	<rule ref="Squiz.Classes.ValidClassName.NotCamelCaps">
+		<exclude-pattern>*/bootstrap.php</exclude-pattern>
+	</rule>
+
+	<!--
+		The bootstrap and the end-to-end scripts are executables, not libraries:
+		declaring symbols and running them is exactly what they are for.
+	-->
+	<rule ref="PSR1.Files.SideEffects.FoundWithSymbols">
+		<exclude-pattern>*/bootstrap.php</exclude-pattern>
+		<exclude-pattern>*/e2e/run.php</exclude-pattern>
+		<exclude-pattern>*/e2e/server/router.php</exclude-pattern>
 	</rule>
 
 	<exclude-pattern>*/e2e/fixtures/*</exclude-pattern>
+
+	<!-- build output of the end-to-end suite, not sources -->
+	<exclude-pattern>*/e2e/.work/*</exclude-pattern>
 </ruleset>

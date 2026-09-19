@@ -1,4 +1,5 @@
 <?php
+
 /**
  * End-to-end runner.
  *
@@ -8,6 +9,7 @@
  *
  * Usage: php tests/e2e/run.php [--matrix=all|single|multisite] [--scenario=valid]
  */
+
 declare(strict_types=1);
 
 const OFFERED_VERSION = '1.1.0';
@@ -156,7 +158,7 @@ function build_zip(string $work, string $pluginDir, string $inner, string $versi
 /**
  * Assert a condition and collect the failure.
  *
- * @param	array<int, string>	$failures
+ * @param   array<int, string>  $failures
  */
 function check(array &$failures, string $label, bool $condition, string $detail = ''): void
 {

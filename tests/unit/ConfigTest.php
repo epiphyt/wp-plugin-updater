@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace epiphyt\Plugin_Updater\Tests\Unit;
@@ -80,7 +81,10 @@ final class ConfigTest extends TestCase
         $config = $this->makeConfig();
 
         self::assertSame('epiphyt_updater_my_plugin_license_response', $config->get_license_response_option_name());
-        self::assertSame('epiphyt_updater_my_plugin_deactivation_response', $config->get_deactivation_response_option_name());
+        self::assertSame(
+            'epiphyt_updater_my_plugin_deactivation_response',
+            $config->get_deactivation_response_option_name()
+        );
         self::assertSame('epiphyt_updater_my_plugin_update_check', $config->get_update_transient_name());
         self::assertSame('epiphyt_updater_my_plugin_request_time', $config->get_request_time_transient_name());
     }

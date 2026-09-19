@@ -1,10 +1,12 @@
 <?php
+
 /**
  * Runs inside WordPress via `wp eval-file` and performs a real plugin update.
  *
  * Results are written to a mounted directory so the host-side runner can assert
  * on them; relying on captured stdout proved unreliable.
  */
+
 declare(strict_types=1);
 
 $result = [

@@ -35,10 +35,12 @@
 	},
 	"scripts": {
 		"phpcs": "phpcs -s .",
+		"phpcs:tests": "phpcs -s --standard=tests/.phpcs.xml tests",
 		"phpstan": "phpstan analyse -v --memory-limit=2G",
 		"phpunit": "phpunit",
 		"test": [
 			"@phpcs",
+			"@phpcs:tests",
 			"@phpstan",
 			"@phpunit"
 		],

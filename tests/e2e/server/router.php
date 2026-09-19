@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Fake update and license server for the end-to-end suite.
  *
@@ -11,6 +12,7 @@
  *
  * Activation state is kept in a JSON file so activation counts can be asserted.
  */
+
 declare(strict_types=1);
 
 const VALID_EMAIL = 'licensee@example.com';
@@ -112,7 +114,8 @@ if (isset($params['wc-api']) || isset($params['request'])) {
     }
 
     if ($request === 'activation') {
-        if ($scenario === 'activation-limit-reached'
+        if (
+            $scenario === 'activation-limit-reached'
             || count($state['activations']) >= ACTIVATION_LIMIT
         ) {
             send_json([

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace epiphyt\Plugin_Updater\Tests\Unit;
@@ -96,7 +97,7 @@ final class PackageMoverTest extends TestCase
     }
 
     /**
-     * @param	array<int, string>	$files
+     * @param   array<int, string>  $files
      */
     private function makeSource(string $path, array $files = ['my-plugin.php']): string
     {
