@@ -28,12 +28,19 @@ final class Migration {
 	private Config $config;
 	
 	/**
+	 * @var		\epiphyt\Plugin_Updater\Storage Storage handler
+	 */
+	private Storage $storage;
+	
+	/**
 	 * Class constructor.
 	 * 
 	 * @param	\epiphyt\Plugin_Updater\Config	$config Plugin configuration
+	 * @param	\epiphyt\Plugin_Updater\Storage	$storage Storage handler
 	 */
-	public function __construct( Config $config ) {
+	public function __construct( Config $config, Storage $storage ) {
 		$this->config = $config;
+		$this->storage = $storage;
 	}
 	
 	/**
@@ -41,43 +48,20 @@ final class Migration {
 	 * 
 	 * @param	string	$target Target option name
 	 * @param	string	$source Source option name
-	 * @param	bool	$network Whether to operate on network options
 	 * @return	bool Whether something has been copied
 	 */
-	private function copy( string $target, string $source, bool $network ): bool {
-		if ( $this->get( $target, $network ) !== null ) {
+	private function copy( string $target, string $source ): bool {
+		if ( $this->storage->has_option( $target ) ) {
 			return false;
 		}
 		
-		$value = $this->get( $source, $network );
+		$value = $this->storage->get_option( $source, null );
 		
 		if ( $value === null ) {
 			return false;
 		}
 		
-		if ( $network ) {
-			return \add_site_option( $target, $value );
-		}
-		
-		return \add_option( $target, $value, '', false );
-	}
-	
-	/**
-	 * Get an option, distinguishing a missing option from an empty value.
-	 * 
-	 * @param	string	$name Option name
-	 * @param	bool	$network Whether to operate on network options
-	 * @return	mixed Option value, or null if the option does not exist
-	 */
-	private function get( string $name, bool $network ): mixed {
-		if ( $network ) {
-			$value = \get_network_option( null, $name, null );
-		}
-		else {
-			$value = \get_option( $name, null );
-		}
-		
-		return $value;
+		return $this->storage->add_option( $target, $value );
 	}
 	
 	/**
@@ -121,21 +105,10 @@ final class Migration {
 	 * 
 	 * Safe to call repeatedly: the schema marker short-circuits it, and every
 	 * write is an add that cannot overwrite newer data even without the marker.
-	 */
-	public function migrate(): void {
-		if ( ! $this->is_allowed() ) {
-			return;
-		}
-		
-		$this->migrate_scope( \is_multisite() );
-	}
-	
-	/**
-	 * Run the migration for a single storage scope.
 	 * 
-	 * Exactly one scope is migrated, chosen by is_multisite(), which is the same
-	 * branch Storage reads with – so whatever is copied here is what the
-	 * read-through fallback would have found anyway.
+	 * Everything goes through Storage, so the migration writes to exactly the
+	 * scope the read-through fallback reads from – on a multisite the network
+	 * options, otherwise the site options.
 	 * 
 	 * The consequence on a multisite: legacy data the original libraries wrote
 	 * to per-site options, because they branched on is_network_admin() in some
@@ -143,12 +116,14 @@ final class Migration {
 	 * Such a site re-checks its license once and rebuilds the response, which is
 	 * a cache – the credentials themselves are owned by the host plugin and are
 	 * never touched here.
-	 * 
-	 * @param	bool	$network Whether to operate on network options
 	 */
-	private function migrate_scope( bool $network ): void {
+	public function migrate(): void {
+		if ( ! $this->is_allowed() ) {
+			return;
+		}
+		
 		$schema_option = $this->config->get_schema_option_name();
-		$schema_version = $this->get( $schema_option, $network );
+		$schema_version = $this->storage->get_option( $schema_option, null );
 		
 		if ( \is_numeric( $schema_version ) && (int) $schema_version >= self::SCHEMA_VERSION ) {
 			return;
@@ -158,7 +133,7 @@ final class Migration {
 		
 		foreach ( $this->get_targets() as $key => $target ) {
 			foreach ( $this->config->get_legacy_option_names( $key ) as $source ) {
-				if ( $this->copy( $target, $source, $network ) ) {
+				if ( $this->copy( $target, $source ) ) {
 					$migrated[ $target ] = $source;
 					
 					break;
@@ -166,28 +141,20 @@ final class Migration {
 			}
 		}
 		
-		if ( $network ) {
-			\update_site_option( $schema_option, self::SCHEMA_VERSION );
-			\update_site_option( $schema_option . '_migration', $this->get_breadcrumb( $migrated, true ) );
-			
-			return;
-		}
-		
-		\update_option( $schema_option, self::SCHEMA_VERSION, false );
-		\update_option( $schema_option . '_migration', $this->get_breadcrumb( $migrated, false ), false );
+		$this->storage->update_option( $schema_option, self::SCHEMA_VERSION );
+		$this->storage->update_option( $schema_option . '_migration', $this->get_breadcrumb( $migrated ) );
 	}
 	
 	/**
 	 * Build the breadcrumb recording what has been migrated.
 	 * 
 	 * @param	array<string, string>	$migrated Source option name by target option name
-	 * @param	bool					$network Whether the migration ran on network options
 	 * @return	array<string, mixed> Breadcrumb
 	 */
-	private function get_breadcrumb( array $migrated, bool $network ): array {
+	private function get_breadcrumb( array $migrated ): array {
 		return [
 			'migrated' => $migrated,
-			'network' => $network,
+			'network' => \is_multisite(),
 			'time' => \time(),
 			'version' => self::SCHEMA_VERSION,
 		];

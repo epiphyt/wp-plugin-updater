@@ -69,7 +69,7 @@ class Plugin_Updater {
 		$this->config = $config;
 		$this->cron = new Cron( $config );
 		$this->license = new License( $config, $storage, $config->create_license_client() );
-		$this->migration = new Migration( $config );
+		$this->migration = new Migration( $config, $storage );
 		$this->notices = new Notices( $config, $this->license );
 		$this->update_client = $config->create_update_client( $this->license );
 		$this->update_checker = new Update_Checker(

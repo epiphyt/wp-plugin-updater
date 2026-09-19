@@ -521,15 +521,6 @@ final class Config {
 	}
 	
 	/**
-	 * Get the option name storing update data.
-	 * 
-	 * @return	string Option name
-	 */
-	public function get_update_option_name(): string {
-		return self::OPTION_PREFIX . $this->plugin_key . '_update';
-	}
-	
-	/**
 	 * Get the package slug on the update server.
 	 * 
 	 * In debug mode, the development package is requested instead.
