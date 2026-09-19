@@ -29,9 +29,9 @@
 		]
 	},
 	"autoload-dev": {
-		"classmap": [
-			"tests/doubles"
-		]
+		"psr-4": {
+			"epiphyt\\Plugin_Updater\\Tests\\Doubles\\": "tests/doubles/"
+		}
 	},
 	"scripts": {
 		"phpcs": "phpcs -s .",
