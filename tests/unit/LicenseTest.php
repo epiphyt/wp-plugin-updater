@@ -8,7 +8,9 @@ use Brain\Monkey\Functions;
 use epiphyt\Plugin_Updater\Config;
 use epiphyt\Plugin_Updater\License;
 use epiphyt\Plugin_Updater\Storage;
+use epiphyt\Plugin_Updater\License_Client_Interface;
 use epiphyt\Plugin_Updater\Tests\Doubles\FakeLicenseClient;
+use epiphyt\Plugin_Updater\Tests\Doubles\RecordingLicenseClient;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -44,6 +46,139 @@ final class LicenseTest extends TestCase
         );
 
         return new License($config, new Storage($config), $config->create_license_client());
+    }
+
+    private function makeLicenseWith(RecordingLicenseClient $client): License
+    {
+        $config = new Config(
+            plugin_basename: 'my-plugin/my-plugin.php',
+            plugin_key: 'my_plugin',
+            product_id: 'My Plugin',
+            update_slug: 'my-plugin',
+            license_option_name: 'my_plugin_license_options',
+            license_client: static fn (): License_Client_Interface => $client
+        );
+
+        return new License($config, new Storage($config), $config->create_license_client());
+    }
+
+    /**
+     * Stub the WordPress side of a license check for a site that has
+     * credentials and the given response already stored.
+     *
+     * @param array<string, mixed>|null $stored_response
+     * @param array<string, mixed>      $written Captured option writes, by name
+     */
+    private function stubSiteWith(?array $stored_response, array &$written = []): void
+    {
+        Functions\when('is_multisite')->justReturn(false);
+        Functions\when('wp_doing_cron')->justReturn(false);
+        Functions\when('home_url')->justReturn('https://example.com');
+        Functions\when('trailingslashit')->alias(
+            static fn (string $value): string => rtrim($value, '/\\') . '/'
+        );
+        Functions\when('get_option')->alias(
+            static fn (string $name, mixed $default_value = false): mixed => match ($name) {
+                'my_plugin_license_options' => [
+                    'license_email' => 'licensee@example.com',
+                    'license_key' => 'VALID-LICENSE-KEY',
+                ],
+                'epiphyt_updater_my_plugin_license_response' => $stored_response ?? $default_value,
+                default => $default_value,
+            }
+        );
+        Functions\when('update_option')->alias(
+            static function (string $name, mixed $value) use (&$written): bool {
+                $written[$name] = $value;
+
+                return true;
+            }
+        );
+    }
+
+    /**
+     * The throttling reads a timestamp that no license server is required to
+     * send – the WooCommerce Software Add-on does not. Taking it from the
+     * payload left every successful response unstamped, so the success branch
+     * of the throttling could never be reached and a host calling
+     * check_license() hit the license server on every request.
+     */
+    public function testSuccessfulCheckStampsATimestamp(): void
+    {
+        $written = [];
+
+        $this->stubSiteWith(null, $written);
+
+        $client = new RecordingLicenseClient();
+        $client->check_response = [
+            'success' => true,
+            'activations' => [['instance' => 'https://example.com/']],
+        ];
+
+        $this->makeLicenseWith($client)->check();
+
+        $stored = $written['epiphyt_updater_my_plugin_license_response'] ?? null;
+
+        self::assertIsArray($stored);
+        self::assertIsInt($stored['timestamp'] ?? null);
+    }
+
+    /**
+     * And with a timestamp present, a recent success skips the request.
+     */
+    public function testRecentSuccessIsThrottled(): void
+    {
+        $this->stubSiteWith([
+            'activations' => [['instance' => 'https://example.com/']],
+            'success' => true,
+            'timestamp' => time(),
+        ]);
+
+        $client = new RecordingLicenseClient();
+
+        $this->makeLicenseWith($client)->check();
+
+        self::assertSame(0, $client->checks);
+    }
+
+    /**
+     * A failure was only throttled under cron, so a site with a broken license
+     * contacted the license server on every admin page load. Entering new
+     * credentials still retries immediately, because the option hooks force
+     * the check past the throttling.
+     */
+    public function testRecentFailureIsThrottledOutsideCron(): void
+    {
+        $this->stubSiteWith([
+            'error' => 'Invalid license key.',
+            'success' => false,
+            'timestamp' => time(),
+        ]);
+
+        $client = new RecordingLicenseClient();
+
+        $this->makeLicenseWith($client)->check();
+
+        self::assertSame(0, $client->checks);
+    }
+
+    public function testForcedCheckIgnoresTheThrottling(): void
+    {
+        $this->stubSiteWith([
+            'error' => 'Invalid license key.',
+            'success' => false,
+            'timestamp' => time(),
+        ]);
+
+        $client = new RecordingLicenseClient();
+        $client->check_response = [
+            'success' => true,
+            'activations' => [['instance' => 'https://example.com/']],
+        ];
+
+        $this->makeLicenseWith($client)->check(true);
+
+        self::assertSame(1, $client->checks);
     }
 
     /**

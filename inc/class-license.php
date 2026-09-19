@@ -394,6 +394,11 @@ final class License {
 	/**
 	 * Check whether a license check is currently throttled.
 	 * 
+	 * Applies to every request, not only to cron: an unthrottled failure means
+	 * a site with a broken license contacts the license server on every admin
+	 * page load. Entering new credentials is unaffected, because the option
+	 * hooks force the check past this.
+	 * 
 	 * @return	bool Whether the check should be skipped
 	 */
 	private function is_throttled(): bool {
@@ -412,7 +417,7 @@ final class License {
 			return true;
 		}
 		
-		return \wp_doing_cron() && ! empty( $response['error'] ) && $timestamp > \time() - self::ERROR_RETRY_INTERVAL;
+		return ! empty( $response['error'] ) && $timestamp > \time() - self::ERROR_RETRY_INTERVAL;
 	}
 	
 	/**
@@ -508,9 +513,15 @@ final class License {
 	/**
 	 * Store a license response.
 	 * 
+	 * The timestamp is stamped from the local clock rather than read out of the
+	 * payload: it is what the throttling reads, and no license server is
+	 * required to send one – the WooCommerce Software Add-on does not.
+	 * 
 	 * @param	array<string, mixed>	$response License response
 	 */
 	private function store_response( array $response ): void {
+		$response['timestamp'] = \time();
+		
 		$this->storage->update_option( $this->config->get_license_response_option_name(), $response );
 	}
 	
