@@ -225,7 +225,8 @@ class Plugin_Updater {
 	 * Output the notice shown when the license has expired.
 	 */
 	public function render_expired_notice(): void {
-		echo \wp_kses_post( $this->notices->get_expired_notice() );
+		// Notices::get_expired_notice() returns wp_kses_post()'ed markup already
+		echo $this->notices->get_expired_notice(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 	
 	/**
