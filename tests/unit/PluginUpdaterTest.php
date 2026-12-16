@@ -72,8 +72,9 @@ final class PluginUpdaterTest extends TestCase
         Filters\expectAdded('plugins_api')->once()->with(\Mockery::type('array'), 10, 3);
         Filters\expectAdded('pre_set_site_transient_update_plugins')->once();
         Filters\expectAdded('upgrader_source_selection')->once()->with(\Mockery::type('array'), 5, 4);
-        Actions\expectAdded('admin_notices')->times(3);
-        Actions\expectAdded('network_admin_notices')->times(3);
+        Actions\expectAdded('admin_notices')->twice();
+        Actions\expectAdded('network_admin_notices')->twice();
+        Actions\expectAdded('all_admin_notices')->once();
         Actions\expectAdded('after_plugin_row_my-plugin/my-plugin.php')->times(3);
         Actions\expectAdded('add_option_my_plugin_license_options')->twice();
         Actions\expectAdded('update_option_my_plugin_license_options')->twice();

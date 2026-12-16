@@ -44,7 +44,7 @@ final class Notices {
 	 * Output a notice if the license activation failed.
 	 */
 	public function activation_failed_notice(): void {
-		if ( ! $this->is_relevant_screen() || ! $this->license->has_failed() ) {
+		if ( ! $this->is_relevant_screen() || ! $this->is_activation_failure_relevant() ) {
 			return;
 		}
 		
@@ -61,7 +61,7 @@ final class Notices {
 	 * Output a plugin row if the license activation failed.
 	 */
 	public function activation_failed_row(): void {
-		if ( ! $this->license->has_failed() ) {
+		if ( ! $this->is_activation_failure_relevant() ) {
 			return;
 		}
 		
@@ -177,6 +177,18 @@ final class Notices {
 	}
 	
 	/**
+	 * Check whether a failed license activation should be reported.
+	 * 
+	 * A stored failure outlives the credentials that caused it. Without any, the
+	 * user has to be told that they are missing instead.
+	 * 
+	 * @return	bool Whether the failure should be reported
+	 */
+	private function is_activation_failure_relevant(): bool {
+		return $this->license->has_failed() && ! $this->license->is_credentials_reminder_due();
+	}
+	
+	/**
 	 * Check whether notices should be shown on the current screen.
 	 * 
 	 * @return	bool Whether the current screen is relevant
@@ -204,9 +216,12 @@ final class Notices {
 	
 	/**
 	 * Output a notice if no license credentials have been entered.
+	 * 
+	 * Shown on every admin screen, unlike the other notices, to everyone who is
+	 * able to update plugins. On a multisite, those are the super admins.
 	 */
 	public function missing_credentials_notice(): void {
-		if ( ! $this->is_relevant_screen() || ! $this->license->is_credentials_reminder_due() ) {
+		if ( ! \current_user_can( 'update_plugins' ) || ! $this->license->is_credentials_reminder_due() ) {
 			return;
 		}
 		
@@ -250,10 +265,10 @@ final class Notices {
 		
 		\add_action( 'admin_notices', [ $this, 'activation_failed_notice' ], 100 );
 		\add_action( 'admin_notices', [ $this, 'deactivation_failed_notice' ], 100 );
-		\add_action( 'admin_notices', [ $this, 'missing_credentials_notice' ], 100 );
 		\add_action( 'network_admin_notices', [ $this, 'activation_failed_notice' ], 100 );
 		\add_action( 'network_admin_notices', [ $this, 'deactivation_failed_notice' ], 100 );
-		\add_action( 'network_admin_notices', [ $this, 'missing_credentials_notice' ], 100 );
+		// fires in the admin of every site as well as in the network admin
+		\add_action( 'all_admin_notices', [ $this, 'missing_credentials_notice' ], 100 );
 		\add_action( 'after_plugin_row_' . $basename, [ $this, 'activation_failed_row' ], 20 );
 		\add_action( 'after_plugin_row_' . $basename, [ $this, 'expired_row' ], 20 );
 		\add_action( 'after_plugin_row_' . $basename, [ $this, 'missing_credentials_row' ], 20 );

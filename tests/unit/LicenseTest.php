@@ -293,20 +293,6 @@ final class LicenseTest extends TestCase
     }
 
     /**
-     * A failed activation already has a notice linking to the credentials.
-     */
-    public function testCredentialsReminderYieldsToAFailedResponse(): void
-    {
-        $options = [
-            self::SINCE_OPTION => time() - HOUR_IN_SECONDS,
-            'epiphyt_updater_my_plugin_license_response' => ['error' => 'Invalid license key.', 'success' => false],
-        ];
-        $this->stubOptions($options);
-
-        self::assertFalse($this->makeLicense()->is_credentials_reminder_due());
-    }
-
-    /**
      * An absent response means nothing has been attempted yet, which is not a
      * failure. The original implementation agreed here – but its callers then
      * treated “not failed” as “activated”, which reported a fresh install as

@@ -334,13 +334,12 @@ final class License {
 	 * Check whether the user should be reminded to enter license credentials.
 	 * 
 	 * Not right away: whoever just installed the plugin is most likely about to
-	 * enter them. A failed response has its own notice, which also links to the
-	 * credentials.
+	 * enter them.
 	 * 
 	 * @return	bool Whether the reminder is due
 	 */
 	public function is_credentials_reminder_due(): bool {
-		if ( $this->has_credentials() || $this->has_failed() ) {
+		if ( $this->has_credentials() ) {
 			return false;
 		}
 		

@@ -114,10 +114,15 @@ filter and its per-plugin variant `epiphyt_plugin_updater_string_{plugin_key}`.
 
 ## Missing credentials
 
-If no complete license credentials are available, a warning appears in the plugin
-list and on your license screen. It is delayed by one hour, counted from the first
-admin request without credentials, so it does not greet someone who has just
-installed the plugin. Entering credentials removes it and resets the delay.
+If no complete license credentials are available, a warning appears on every admin
+screen and in the plugin list, for users who are able to update plugins. It is
+delayed by one hour, counted from the first admin request without credentials, so
+it does not greet someone who has just installed the plugin. Entering credentials
+removes it and resets the delay.
+
+On a multisite, super admins see it in the network admin and on every site your
+plugin is active on. It links to `settings_url`, which therefore has to lead to a
+screen storing the credentials for the network, even when resolved on a single site.
 
 The text is `MISSING_CREDENTIALS_NOTICE` followed by `ACTIVATION_FAILED_ROW_HINT`,
 both receiving the product name.

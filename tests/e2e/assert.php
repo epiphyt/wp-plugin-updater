@@ -180,6 +180,7 @@ $GLOBALS['pagenow'] = 'plugins.php';
 $render = static function () use ($basename): string {
     ob_start();
     do_action(is_multisite() ? 'network_admin_notices' : 'admin_notices');
+    do_action('all_admin_notices');
     do_action('after_plugin_row_' . $basename, $basename, [], 'all');
 
     return (string) ob_get_clean();
@@ -197,5 +198,17 @@ if (is_multisite()) {
 
 $updater->get_license()->track_missing_credentials();
 $record('reminder_after_delay', $render());
+
+// any other screen, on a multisite in the admin of another site
+if (is_multisite()) {
+    switch_to_blog(wp_insert_site(['domain' => 'playground.test', 'path' => '/second/']));
+}
+
+$GLOBALS['pagenow'] = 'index.php';
+
+ob_start();
+do_action('admin_notices');
+do_action('all_admin_notices');
+$record('reminder_elsewhere', (string) ob_get_clean());
 
 file_put_contents('/results/result.json', json_encode($result, JSON_PRETTY_PRINT));

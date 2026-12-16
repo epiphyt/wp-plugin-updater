@@ -467,6 +467,13 @@ foreach ($matrices as $current) {
         substr_count($steps['reminder_after_delay'] ?? '', $reminder) === 2,
         var_export($steps['reminder_after_delay'] ?? null, true)
     );
+    check(
+        $failures,
+        $current . ': credentials reminder on '
+            . ($current === 'multisite' ? 'the dashboard of another site' : 'the dashboard'),
+        substr_count($steps['reminder_elsewhere'] ?? '', $reminder) === 1,
+        var_export($steps['reminder_elsewhere'] ?? null, true)
+    );
 }
 
 say('');
