@@ -5,9 +5,11 @@
  *
  * Results are written to a mounted directory so the host-side runner can assert
  * on them; relying on captured stdout proved unreliable.
+ *
+ * No strict_types declaration here: `wp eval-file` evaluates the contents
+ * behind a closing tag, where the declaration is no longer the first statement
+ * and therefore a fatal error.
  */
-
-declare(strict_types=1);
 
 $result = [
     'errors' => [],
