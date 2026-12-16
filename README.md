@@ -22,8 +22,23 @@ plugin file before your own autoloader:
 ```php
 if ( \file_exists( __DIR__ . '/vendor/autoload.php' ) ) {
 	require_once __DIR__ . '/vendor/autoload.php';
+	require_once __DIR__ . '/vendor/epiphyt/wp-plugin-updater/register.php';
 }
 ```
+
+### Several plugins using this package
+
+Every plugin ships its own copy of this package, but PHP can only load a class
+once. `register.php` makes sure that the newest copy of all active plugins is used,
+even if other plugins still ship a version before 1.2.0, which does not know about
+this mechanism. The copy is chosen on `plugins_loaded`, so:
+
+- **Do not use any class of this package before `plugins_loaded`.**
+- **Your plugin may run with a newer version than the one it ships.** Public
+  methods and `Config` arguments therefore must not be removed or renamed here, and
+  a change in behavior has to be opt-in.
+- **Do not rely on new methods while your plugin is being activated.** In this single
+  request, an older copy may already be in use.
 
 ## Usage
 
@@ -405,6 +420,9 @@ composer test      # phpcs + phpstan + phpunit
 
 `composer.json` uses a classmap autoloader, so run `composer dump-autoload` after
 adding a class.
+
+Before tagging a release, update the version in `register.php` to match the tag.
+Otherwise, plugins may use an older copy instead.
 
 ### End-to-end tests
 

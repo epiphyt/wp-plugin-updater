@@ -29,12 +29,13 @@
 	</rule>
 
 	<!--
-		The bootstrap and the end-to-end scripts are executables, not libraries:
+		The bootstrap, the copy loader and the end-to-end scripts are executables, not libraries:
 		declaring symbols and running them is exactly what they are for.
 	-->
 	<rule ref="PSR1.Files.SideEffects.FoundWithSymbols">
 		<exclude-pattern>*/bootstrap.php</exclude-pattern>
 		<exclude-pattern>*/e2e/run.php</exclude-pattern>
+		<exclude-pattern>*/load-copies.php</exclude-pattern>
 		<exclude-pattern>*/e2e/server/router.php</exclude-pattern>
 	</rule>
 
