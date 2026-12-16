@@ -51,7 +51,7 @@ final class LicenseTest extends TestCase
         return new License($config, new Storage($config), $config->create_license_client());
     }
 
-    private function makeLicenseWith(RecordingLicenseClient $client): License
+    private function makeLicenseWith(RecordingLicenseClient $client, bool $managesLicenseOptions = false): License
     {
         $config = new Config(
             plugin_basename: 'my-plugin/my-plugin.php',
@@ -59,7 +59,8 @@ final class LicenseTest extends TestCase
             product_id: 'My Plugin',
             update_slug: 'my-plugin',
             license_option_name: 'my_plugin_license_options',
-            license_client: static fn (): License_Client_Interface => $client
+            license_client: static fn (): License_Client_Interface => $client,
+            manages_license_options: $managesLicenseOptions
         );
 
         return new License($config, new Storage($config), $config->create_license_client());
@@ -353,5 +354,43 @@ final class LicenseTest extends TestCase
         $truncated = License::truncate_version('10.1', '2');
 
         self::assertSame(1, version_compare($truncated, '2'));
+    }
+
+    /**
+     * By default, only the network admin may disable the license of a network.
+     * If this package manages the credentials, the capability is what counts.
+     */
+    public function testWhoMayDeactivateTheLicenseOnMultisite(): void
+    {
+        $isNetworkAdmin = false;
+        $isSuperAdmin = true;
+        Functions\when('is_multisite')->justReturn(true);
+        Functions\when('network_site_url')->justReturn('https://example.com/');
+        Functions\when('trailingslashit')->returnArg();
+        Functions\when('is_network_admin')->alias(static function () use (&$isNetworkAdmin): bool {
+            return $isNetworkAdmin;
+        });
+        Functions\when('current_user_can')->alias(
+            static function (string $capability) use (&$isSuperAdmin): bool {
+                return $capability === 'manage_options' || $isSuperAdmin;
+            }
+        );
+        Functions\when('get_site_option')->alias(
+            static fn (string $name): array => $name === 'my_plugin_license_options'
+                ? ['license_email' => 'licensee@example.com', 'license_key' => 'VALID-LICENSE-KEY']
+                : ['success' => true, 'activations' => [['instance' => 'https://example.com/']]]
+        );
+
+        $default = $this->makeLicenseWith(new RecordingLicenseClient());
+        $managed = $this->makeLicenseWith(new RecordingLicenseClient(), true);
+
+        self::assertFalse($default->can_deactivate());
+        self::assertTrue($managed->can_deactivate());
+
+        $isNetworkAdmin = true;
+        $isSuperAdmin = false;
+
+        self::assertTrue($default->can_deactivate());
+        self::assertFalse($managed->can_deactivate());
     }
 }

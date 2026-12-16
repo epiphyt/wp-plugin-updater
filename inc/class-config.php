@@ -67,6 +67,11 @@ final class Config {
 	private bool $manages_cron = true;
 	
 	/**
+	 * @var		bool Whether this package stores the license credentials for the whole network
+	 */
+	private bool $manages_license_options = false;
+	
+	/**
 	 * @var		string Plugin basename
 	 */
 	private string $plugin_basename = '';
@@ -143,6 +148,7 @@ final class Config {
 	 * @param	array<string, string[]>					$legacy_option_names Legacy option names by logical key
 	 * @param	class-string|callable|null				$update_client Update server client class or factory
 	 * @param	class-string|callable|null				$license_client License server client class or factory
+	 * @param	bool									$manages_license_options Whether this package stores the license credentials for the whole network
 	 * @throws	\InvalidArgumentException If required data is missing or a client is unusable.
 	 */
 	public function __construct(
@@ -164,7 +170,8 @@ final class Config {
 		int $request_timeout = 15,
 		array $legacy_option_names = [],
 		string|callable|null $update_client = null,
-		string|callable|null $license_client = null
+		string|callable|null $license_client = null,
+		bool $manages_license_options = false
 	) {
 		if (
 			$plugin_basename === ''
@@ -186,6 +193,7 @@ final class Config {
 		$this->license_option_name = $license_option_name;
 		$this->license_servers = $license_servers !== [] ? $license_servers : self::DEFAULT_LICENSE_SERVERS;
 		$this->manages_cron = $manages_cron;
+		$this->manages_license_options = $manages_license_options;
 		$this->plugin_basename = $plugin_basename;
 		$this->plugin_key = $plugin_key;
 		$this->product_id = $product_id;
@@ -345,8 +353,8 @@ final class Config {
 	/**
 	 * Get the option name holding the license credentials.
 	 * 
-	 * This option is owned by the host plugin, never renamed and never written
-	 * to by this package.
+	 * This option is owned by the host plugin and never renamed. This package only
+	 * writes to it through License_Options.
 	 * 
 	 * @return	string Option name
 	 */
@@ -591,6 +599,17 @@ final class Config {
 	 */
 	public function manages_cron(): bool {
 		return $this->manages_cron;
+	}
+	
+	/**
+	 * Check whether this package stores the license credentials for the whole network.
+	 * 
+	 * @since	1.2.0
+	 * 
+	 * @return	bool Whether the license credentials are managed here
+	 */
+	public function manages_license_options(): bool {
+		return $this->manages_license_options;
 	}
 	
 	/**
