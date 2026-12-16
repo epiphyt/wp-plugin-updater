@@ -93,7 +93,7 @@ Only the first five arguments are required.
 
 ### Translated strings
 
-`Strings` holds twelve keys, each with an untranslated English fallback. Passing
+`Strings` holds thirteen keys, each with an untranslated English fallback. Passing
 an unknown key triggers `_doing_it_wrong()` rather than failing silently.
 
 Pass them **unescaped** – `__()`, not `esc_html__()`. This package escapes when it
@@ -102,8 +102,8 @@ screen as `&#039;`.
 
 `ACTIVATION_FAILED_NOTICE`, `ACTIVATION_FAILED_ROW`, `ACTIVATION_FAILED_ROW_HINT`,
 `DEACTIVATION_FAILED_NOTICE`, `EDIT_CREDENTIALS`, `EXPIRED_NOTICE`,
-`INVALID_REQUEST`, `MISSING_CREDENTIALS`, `RENEWAL_LINK_TEXT`, `RENEWAL_URL`,
-`UNKNOWN_ERROR`, `UPGRADE_NOTICE`.
+`INVALID_REQUEST`, `MISSING_CREDENTIALS`, `MISSING_CREDENTIALS_NOTICE`,
+`RENEWAL_LINK_TEXT`, `RENEWAL_URL`, `UNKNOWN_ERROR`, `UPGRADE_NOTICE`.
 
 Because the strings live in *your* plugin's source, `wp i18n make-pot` picks them
 up where they are. Do **not** add `vendor/` to the scan path – this package
@@ -111,6 +111,29 @@ contains no translatable strings, and scanning it would emit phantom entries.
 
 Site-level overrides are possible through the `epiphyt_plugin_updater_string`
 filter and its per-plugin variant `epiphyt_plugin_updater_string_{plugin_key}`.
+
+## Missing credentials
+
+If no complete license credentials are available, a warning appears on every admin
+screen and in the plugin list, for users who are able to update plugins. It is
+delayed by one hour, counted from the first admin request without credentials, so
+it does not greet someone who has just installed the plugin. Entering credentials
+removes it and resets the delay.
+
+On a multisite, super admins see it in the network admin and on every site your
+plugin is active on. It links to `settings_url`, which therefore has to lead to a
+screen storing the credentials for the network, even when resolved on a single site.
+
+The text is `MISSING_CREDENTIALS_NOTICE` followed by `ACTIVATION_FAILED_ROW_HINT`,
+both receiving the product name.
+
+Updates are looked up and displayed regardless, so the user knows what they are
+missing. The default client offers them without a download URL, since the server
+would refuse the download: WordPress then reports that the automatic update is
+unavailable. If automatic updates are enabled for the plugin, they deliberately
+still run and fail, because WordPress then informs the site admin by email – once
+per version. As soon as the credentials change, the cached update data is discarded
+and the next check offers the download.
 
 ## Custom servers
 
@@ -196,7 +219,9 @@ list. Two rules matter:
   itself, so the URL has to carry whatever authenticates the download. Unless the
   URL already contains both `email` and `license_key`, this package appends
   `email`, `license_key`, `platform` and `product_id` to it – which is how the
-  default server authenticates downloads. Return a URL that already carries those
+  default server authenticates downloads. Omit `download_url` while the download
+  would be refused, e.g. because there are no credentials yet: the update is then
+  displayed, but cannot be started. Return a URL that already carries those
   two parameters to suppress that, for instance a signed one-time URL, and the
   credentials are then not sent to the download host at all.
 
@@ -341,6 +366,7 @@ All options this package owns are prefixed per plugin:
 
 - `epiphyt_updater_{plugin_key}_license_response`
 - `epiphyt_updater_{plugin_key}_deactivation_response`
+- `epiphyt_updater_{plugin_key}_missing_credentials_since`
 - `epiphyt_updater_{plugin_key}_schema` (and `_schema_migration`)
 - transients `epiphyt_updater_{plugin_key}_update_check` and `_request_time`
 

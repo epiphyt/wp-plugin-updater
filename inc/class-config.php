@@ -373,6 +373,15 @@ final class Config {
 	}
 	
 	/**
+	 * Get the option name storing since when license credentials are missing.
+	 * 
+	 * @return	string Option name
+	 */
+	public function get_missing_credentials_since_option_name(): string {
+		return self::OPTION_PREFIX . $this->plugin_key . '_missing_credentials_since';
+	}
+	
+	/**
 	 * Get the platform this installation runs on.
 	 * 
 	 * Identical to the instance identity by definition.

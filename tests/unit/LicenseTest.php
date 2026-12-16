@@ -22,6 +22,8 @@ final class LicenseTest extends TestCase
 {
     use MockeryPHPUnitIntegration;
 
+    private const SINCE_OPTION = 'epiphyt_updater_my_plugin_missing_credentials_since';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -197,6 +199,97 @@ final class LicenseTest extends TestCase
         $this->makeLicense()->check();
 
         self::assertSame([], array_slice(FakeLicenseClient::$calls, 1));
+    }
+
+    /**
+     * Stub a site without credentials, backed by an in-memory option store.
+     *
+     * @param array<string, mixed> $options Stored options, by name
+     */
+    private function stubOptions(array &$options): void
+    {
+        Functions\when('is_multisite')->justReturn(false);
+        Functions\when('get_option')->alias(
+            static function (string $name, mixed $default_value = false) use (&$options): mixed {
+                return $options[$name] ?? $default_value;
+            }
+        );
+        Functions\when('add_option')->alias(
+            static function (string $name, mixed $value) use (&$options): bool {
+                $options[$name] ??= $value;
+
+                return true;
+            }
+        );
+        Functions\when('delete_option')->alias(
+            static function (string $name) use (&$options): bool {
+                unset($options[$name]);
+
+                return true;
+            }
+        );
+    }
+
+    /**
+     * Someone who just installed the plugin is about to enter the credentials,
+     * so the first request only starts the clock.
+     */
+    public function testCredentialsReminderIsNotDueRightAway(): void
+    {
+        $options = [];
+        $this->stubOptions($options);
+        $license = $this->makeLicense();
+
+        self::assertFalse($license->is_credentials_reminder_due());
+
+        $license->track_missing_credentials();
+
+        self::assertIsInt($options[self::SINCE_OPTION] ?? null);
+        self::assertFalse($license->is_credentials_reminder_due());
+    }
+
+    /**
+     * Tracking again must not restart the clock, or the reminder never shows.
+     * The database returns the timestamp as a string.
+     */
+    public function testCredentialsReminderIsDueAfterAnHour(): void
+    {
+        $since = (string) (time() - HOUR_IN_SECONDS);
+        $options = [self::SINCE_OPTION => $since];
+        $this->stubOptions($options);
+        $license = $this->makeLicense();
+
+        $license->track_missing_credentials();
+
+        self::assertSame($since, $options[self::SINCE_OPTION]);
+        self::assertTrue($license->is_credentials_reminder_due());
+    }
+
+    public function testIncompleteCredentialsCountAsMissing(): void
+    {
+        $options = [
+            self::SINCE_OPTION => time() - HOUR_IN_SECONDS,
+            'my_plugin_license_options' => ['license_email' => 'licensee@example.com', 'license_key' => ''],
+        ];
+        $this->stubOptions($options);
+
+        self::assertTrue($this->makeLicense()->is_credentials_reminder_due());
+    }
+
+    public function testEnteringCredentialsResetsTheReminder(): void
+    {
+        $options = [
+            self::SINCE_OPTION => time() - HOUR_IN_SECONDS,
+            'my_plugin_license_options' => ['license_email' => 'licensee@example.com', 'license_key' => 'KEY'],
+        ];
+        $this->stubOptions($options);
+        $license = $this->makeLicense();
+
+        self::assertFalse($license->is_credentials_reminder_due());
+
+        $license->track_missing_credentials();
+
+        self::assertArrayNotHasKey(self::SINCE_OPTION, $options);
     }
 
     /**

@@ -36,6 +36,17 @@ final class Update_Client implements Update_Client_Interface {
 	}
 	
 	/**
+	 * Get the credentials to send.
+	 * 
+	 * @return	\epiphyt\Plugin_Updater\Credentials|null Complete credentials, or null if unavailable
+	 */
+	private function get_credentials(): ?Credentials {
+		$credentials = $this->license->get_credentials();
+		
+		return $credentials !== null && $credentials->is_complete() ? $credentials : null;
+	}
+	
+	/**
 	 * {@inheritDoc}
 	 */
 	public function get_metadata(): array|\WP_Error {
@@ -57,6 +68,12 @@ final class Update_Client implements Update_Client_Interface {
 			);
 		}
 		
+		// the server offers a download URL to everyone, but refuses the download
+		// without a license
+		if ( $this->get_credentials() === null ) {
+			unset( $data['download_url'] );
+		}
+		
 		/** @var array<string, mixed> $data */
 		return $data;
 	}
@@ -64,20 +81,14 @@ final class Update_Client implements Update_Client_Interface {
 	/**
 	 * Perform a request against the update server.
 	 * 
+	 * Credentials are optional: the server provides the metadata without them, so
+	 * an outstanding update is visible before a license has been entered.
+	 * 
 	 * @param	array<string, string>	$args Request arguments
 	 * @return	string|\WP_Error Response body, or an error
 	 */
 	public function request( array $args ): string|\WP_Error {
-		$credentials = $this->license->get_credentials();
-		
-		if ( $credentials === null || ! $credentials->is_complete() ) {
-			return new \WP_Error(
-				'epiphyt_plugin_updater_missing_credentials',
-				$this->config->get_string( Strings::MISSING_CREDENTIALS )
-			);
-		}
-		
-		$args = \array_merge( $args, $credentials->to_request_args(), [
+		$args = \array_merge( $args, $this->get_credentials()?->to_request_args() ?? [], [
 			'installed_version' => $this->config->get_installed_version(),
 			'locale' => \get_locale(),
 			'php' => \PHP_VERSION,

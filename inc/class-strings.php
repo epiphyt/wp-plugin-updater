@@ -32,6 +32,8 @@ final class Strings {
 	
 	public const MISSING_CREDENTIALS = 'missing_credentials';
 	
+	public const MISSING_CREDENTIALS_NOTICE = 'missing_credentials_notice';
+	
 	public const RENEWAL_LINK_TEXT = 'renewal_link_text';
 	
 	public const RENEWAL_URL = 'renewal_url';
@@ -49,6 +51,7 @@ final class Strings {
 		self::EXPIRED_NOTICE => 'Your update license has expired. Please visit %s for renewal.',
 		self::INVALID_REQUEST => 'Invalid request.',
 		self::MISSING_CREDENTIALS => 'Missing email address or license key.',
+		self::MISSING_CREDENTIALS_NOTICE => 'No license credentials have been entered for %s.',
 		self::RENEWAL_LINK_TEXT => 'Epiphyt',
 		self::RENEWAL_URL => 'https://epiph.yt/en/',
 		self::UNKNOWN_ERROR => 'Unknown error.',

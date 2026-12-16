@@ -5,9 +5,11 @@
  *
  * Results are written to a mounted directory so the host-side runner can assert
  * on them; relying on captured stdout proved unreliable.
+ *
+ * No strict_types declaration here: `wp eval-file` evaluates the contents
+ * behind a closing tag, where the declaration is no longer the first statement
+ * and therefore a fatal error.
  */
-
-declare(strict_types=1);
 
 $result = [
     'errors' => [],
@@ -41,6 +43,48 @@ $pluginFile = WP_PLUGIN_DIR . '/' . $basename;
 
 $record('is_multisite', is_multisite());
 $record('version_before', get_plugin_data($pluginFile, false, false)['Version']);
+
+// without credentials the update is displayed, but cannot be installed; the
+// check WordPress ran before the plugin was active does not know about it
+delete_site_transient('update_plugins');
+wp_update_plugins();
+
+$unlicensed = get_site_transient('update_plugins')->response[$basename] ?? null;
+
+$record('unlicensed_version', $unlicensed->new_version ?? null);
+$record('unlicensed_package', $unlicensed->package ?? null);
+
+// an automatic update has to fail, so that WordPress informs the admin by email
+$mails = [];
+
+add_filter('pre_wp_mail', static function ($return, array $mail) use (&$mails): bool {
+    $mails[] = $mail['subject'] . "\n" . $mail['message'];
+
+    return true;
+}, 10, 2);
+
+foreach (['core', 'theme', 'translation'] as $type) {
+    add_filter('auto_update_' . $type, '__return_false');
+}
+
+// WordPress checks the site for fatal errors afterward; this site cannot reach
+// itself, which would be reported as the failure instead of the missing package
+add_filter('pre_http_request', static function ($response, array $args, string $url) {
+    return str_contains($url, 'wp_scrape_key=')
+        ? ['body' => '', 'cookies' => [], 'headers' => [], 'response' => ['code' => 200, 'message' => 'OK']]
+        : $response;
+}, 10, 3);
+
+update_site_option('auto_update_plugins', [$basename]);
+
+require_once ABSPATH . 'wp-admin/includes/class-wp-automatic-updater.php';
+
+(new WP_Automatic_Updater())->run();
+
+update_site_option('auto_update_plugins', []);
+$record('unlicensed_autoupdate_mails', $mails);
+$record('unlicensed_autoupdate_version', get_plugin_data($pluginFile, false, false)['Version']);
+$record('unlicensed_offer_cached', isset(get_site_transient('update_plugins')->response[$basename]));
 
 // store credentials the way the host plugin's settings form would
 $option = [
@@ -78,8 +122,9 @@ $record('injected_unknown_error', $updater->get_config()->get_string(
     \epiphyt\Plugin_Updater\Strings::UNKNOWN_ERROR
 ));
 
-// force a fresh update check
-delete_site_transient('update_plugins');
+// entering the credentials has to discard the offer without a package
+$record('unlicensed_offer_discarded', get_site_transient('update_plugins') === false);
+
 wp_update_plugins();
 
 $updates = get_site_transient('update_plugins');
@@ -121,5 +166,49 @@ $record('version_after', file_exists($pluginFile)
     ? get_plugin_data($pluginFile, false, false)['Version']
     : null);
 $record('installed_in_correct_directory', is_dir(WP_PLUGIN_DIR . '/fake-plugin'));
+
+// without credentials the user is reminded to enter them, but only after a delay
+if (is_multisite()) {
+    delete_site_option('fake_plugin_license_options');
+} else {
+    delete_option('fake_plugin_license_options');
+}
+
+wp_set_current_user(1);
+$GLOBALS['pagenow'] = 'plugins.php';
+
+$render = static function () use ($basename): string {
+    ob_start();
+    do_action(is_multisite() ? 'network_admin_notices' : 'admin_notices');
+    do_action('all_admin_notices');
+    do_action('after_plugin_row_' . $basename, $basename, [], 'all');
+
+    return (string) ob_get_clean();
+};
+$sinceOption = $updater->get_config()->get_missing_credentials_since_option_name();
+
+$updater->get_license()->track_missing_credentials();
+$record('reminder_immediately', $render());
+
+if (is_multisite()) {
+    update_site_option($sinceOption, time() - HOUR_IN_SECONDS);
+} else {
+    update_option($sinceOption, time() - HOUR_IN_SECONDS);
+}
+
+$updater->get_license()->track_missing_credentials();
+$record('reminder_after_delay', $render());
+
+// any other screen, on a multisite in the admin of another site
+if (is_multisite()) {
+    switch_to_blog(wp_insert_site(['domain' => 'playground.test', 'path' => '/second/']));
+}
+
+$GLOBALS['pagenow'] = 'index.php';
+
+ob_start();
+do_action('admin_notices');
+do_action('all_admin_notices');
+$record('reminder_elsewhere', (string) ob_get_clean());
 
 file_put_contents('/results/result.json', json_encode($result, JSON_PRETTY_PRINT));

@@ -375,6 +375,32 @@ foreach ($matrices as $current) {
         ($steps['is_multisite'] ?? null) === ($current === 'multisite')
     );
     check($failures, $current . ': version before is 1.0.0', ($steps['version_before'] ?? null) === '1.0.0');
+    check(
+        $failures,
+        $current . ': update displayed without credentials',
+        ($steps['unlicensed_version'] ?? null) === OFFERED_VERSION,
+        var_export($steps['unlicensed_version'] ?? null, true)
+    );
+    check(
+        $failures,
+        $current . ': no download without credentials',
+        ($steps['unlicensed_package'] ?? null) === '',
+        var_export($steps['unlicensed_package'] ?? null, true)
+    );
+    check(
+        $failures,
+        $current . ': failed automatic update is reported by email',
+        ($steps['unlicensed_autoupdate_version'] ?? null) === '1.0.0'
+            && count($steps['unlicensed_autoupdate_mails'] ?? []) === 1
+            && str_contains($steps['unlicensed_autoupdate_mails'][0], 'Fake Plugin (from version 1.0.0 to')
+            && !str_contains($steps['unlicensed_autoupdate_mails'][0], 'loopback'),
+        var_export($steps['unlicensed_autoupdate_mails'] ?? null, true)
+    );
+    check(
+        $failures,
+        $current . ': offer discarded after entering credentials',
+        ($steps['unlicensed_offer_cached'] ?? null) === true && ($steps['unlicensed_offer_discarded'] ?? null) === true
+    );
     check($failures, $current . ': license activated', ($steps['license_activated'] ?? null) === true);
     check($failures, $current . ': update offered', ($steps['update_offered'] ?? null) === true);
     check(
@@ -425,6 +451,28 @@ foreach ($matrices as $current) {
         $current . ': exactly one activation consumed',
         count($activations) === 1,
         (string) count($activations)
+    );
+
+    $reminder = 'INJECTED_MISSING_CREDENTIALS_NOTICE Fake Plugin';
+
+    check(
+        $failures,
+        $current . ': no credentials reminder right away',
+        !str_contains($steps['reminder_immediately'] ?? $reminder, $reminder)
+    );
+    // once as a notice, once as a plugin row
+    check(
+        $failures,
+        $current . ': credentials reminder after the delay',
+        substr_count($steps['reminder_after_delay'] ?? '', $reminder) === 2,
+        var_export($steps['reminder_after_delay'] ?? null, true)
+    );
+    check(
+        $failures,
+        $current . ': credentials reminder on '
+            . ($current === 'multisite' ? 'the dashboard of another site' : 'the dashboard'),
+        substr_count($steps['reminder_elsewhere'] ?? '', $reminder) === 1,
+        var_export($steps['reminder_elsewhere'] ?? null, true)
     );
 }
 

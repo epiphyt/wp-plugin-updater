@@ -203,9 +203,31 @@ final class Update_Checker {
 	}
 	
 	/**
+	 * Discard everything known about updates after the credentials have changed.
+	 * 
+	 * Whether an update can be downloaded depends on the credentials, and that is
+	 * part of the cached data. Without this, an update offered before entering
+	 * the license would remain unavailable for hours. WordPress checks for
+	 * updates again on the next admin request.
+	 */
+	public function refresh(): void {
+		$this->invalidate_cache();
+		$this->storage->delete_transient( $this->config->get_request_time_transient_name() );
+		\delete_site_transient( 'update_plugins' );
+	}
+	
+	/**
 	 * Register all hooks.
 	 */
 	public function register_hooks(): void {
+		$option_name = $this->config->get_license_option_name();
+		
+		// after the license check, which runs on the same hooks
+		foreach ( [ 'add', 'delete', 'update' ] as $action ) {
+			\add_action( $action . '_option_' . $option_name, [ $this, 'refresh' ], 20, 0 );
+			\add_action( $action . '_site_option_' . $option_name, [ $this, 'refresh' ], 20, 0 );
+		}
+		
 		\add_filter( 'plugins_api', [ $this, 'get_info' ], 10, 3 );
 		\add_filter( 'pre_set_site_transient_update_plugins', [ $this, 'check_updates' ] );
 	}
