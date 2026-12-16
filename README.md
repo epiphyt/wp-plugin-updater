@@ -22,8 +22,23 @@ plugin file before your own autoloader:
 ```php
 if ( \file_exists( __DIR__ . '/vendor/autoload.php' ) ) {
 	require_once __DIR__ . '/vendor/autoload.php';
+	require_once __DIR__ . '/vendor/epiphyt/wp-plugin-updater/register.php';
 }
 ```
+
+### Several plugins using this package
+
+Every plugin ships its own copy of this package, but PHP can only load a class
+once. `register.php` makes sure that the newest copy of all active plugins is used,
+even if other plugins still ship a version before 1.2.0, which does not know about
+this mechanism. The copy is chosen on `plugins_loaded`, so:
+
+- **Do not use any class of this package before `plugins_loaded`.**
+- **Your plugin may run with a newer version than the one it ships.** Public
+  methods and `Config` arguments therefore must not be removed or renamed here, and
+  a change in behavior has to be opt-in.
+- **Do not rely on new methods while your plugin is being activated.** In this single
+  request, an older copy may already be in use.
 
 ## Usage
 
@@ -76,7 +91,7 @@ Only the first five arguments are required.
 | `plugin_key` | Prefix for this package's own options, e.g. `my_plugin`. |
 | `product_id` | Product ID on the license server, e.g. `My Plugin`. |
 | `update_slug` | Package slug on the **update server**. Not necessarily the plugin slug. |
-| `license_option_name` | Option holding the license credentials. Owned by your plugin; this package only reads it. |
+| `license_option_name` | Option holding the license credentials. Owned by your plugin; this package only writes to it as described in [License credentials](#license-credentials). |
 | `settings_url` | `string` or `callable(): string`. A callable is resolved at render time, so it may depend on the admin context. |
 | `settings_page_slug` | The `page` query argument of your license screen, used to decide where notices appear. |
 | `strings` | A `Strings` object with your translated strings. |
@@ -90,6 +105,7 @@ Only the first five arguments are required.
 | `legacy_option_names` | Old option names to read from and migrate, keyed by `Storage::KEY_*`. |
 | `update_client` | Class name or factory replacing the update server client. See [Custom servers](#custom-servers). |
 | `license_client` | Class name or factory replacing the license server client. See [Custom servers](#custom-servers). |
+| `manages_license_options` | Whether credentials are stored for the whole network on a multisite. Defaults to `false`. See [License credentials](#license-credentials). |
 
 ### Translated strings
 
@@ -111,6 +127,33 @@ contains no translatable strings, and scanning it would emit phantom entries.
 
 Site-level overrides are possible through the `epiphyt_plugin_updater_string`
 filter and its per-plugin variant `epiphyt_plugin_updater_string_{plugin_key}`.
+
+## License credentials
+
+On a multisite, the license belongs to the whole network, and this package only
+reads the network option. `License_Options` gives your plugin access to whatever is
+used:
+
+```php
+$license_options = Registry::get( \MY_PLUGIN_BASE )->get_license_options();
+$license_options->get();
+$license_options->update( [ 'license_email' => $email, 'license_key' => $key ] );
+$license_options->delete();
+```
+
+Set `manages_license_options` to `true` if your license settings are available on
+single sites. On a multisite, this package then
+
+- stores credentials submitted on a single site via `update_option()` for the network
+  instead, if the user is a super admin, and ignores them otherwise,
+- moves existing credentials of a single site to the network, unless there are
+  already some, and
+- allows super admins to disable the license on every site instead of only in the
+  network admin.
+
+Hide your license settings if `License_Options::can_manage()` returns `false`. If you
+release the license in your own `pre_update_option_{license_option_name}` filter, use
+a priority lower than `5`, so that it runs before the credentials are redirected.
 
 ## Missing credentials
 
@@ -370,8 +413,8 @@ All options this package owns are prefixed per plugin:
 - `epiphyt_updater_{plugin_key}_schema` (and `_schema_migration`)
 - transients `epiphyt_updater_{plugin_key}_update_check` and `_request_time`
 
-The option holding the license credentials is **never** renamed or written to –
-it belongs to the host plugin.
+The option holding the license credentials is **never** renamed – it belongs to the
+host plugin. It is only written to through [`License_Options`](#license-credentials).
 
 ### Migrating from the old libraries
 
@@ -394,7 +437,7 @@ Both the migration and the fallback use one storage scope, chosen by
 `is_multisite()`. On a multisite that means the network options only – legacy data
 the old libraries wrote to per-site options is not picked up. Nothing breaks: the
 license response is a cache that the next check rebuilds, and the credentials are
-owned by your plugin and never touched here.
+owned by your plugin and not part of this migration.
 
 ## Development
 
@@ -405,6 +448,9 @@ composer test      # phpcs + phpstan + phpunit
 
 `composer.json` uses a classmap autoloader, so run `composer dump-autoload` after
 adding a class.
+
+Before tagging a release, update the version in `register.php` to match the tag.
+Otherwise, plugins may use an older copy instead.
 
 ### End-to-end tests
 

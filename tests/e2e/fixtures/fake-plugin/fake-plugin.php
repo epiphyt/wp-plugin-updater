@@ -70,6 +70,8 @@ use epiphyt\Plugin_Updater\Strings;
 	) );
 } );
 
+require_once __DIR__ . '/vendor/epiphyt/wp-plugin-updater/register.php';
+
 /**
  * Bootstrap the updater on ‘init’, where translation data is available.
  */

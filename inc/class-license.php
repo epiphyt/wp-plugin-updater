@@ -94,12 +94,15 @@ final class License {
 	 * Deactivation only requires credentials, not an active license: a site
 	 * whose activation was removed elsewhere must still be able to clear its
 	 * local state. On a multisite, only the network admin may deactivate, since
-	 * the license belongs to the whole network.
+	 * the license belongs to the whole network. If this package manages the
+	 * credentials, whoever is allowed to manage the license may do it anywhere.
 	 * 
 	 * @return	bool Whether the license can be deactivated
 	 */
 	public function can_deactivate(): bool {
-		if ( \is_multisite() && ! \is_network_admin() && ! ( \defined( 'WP_CLI' ) && \constant( 'WP_CLI' ) ) ) {
+		$is_allowed = $this->config->manages_license_options() ? License_Options::can_manage() : ! \is_multisite() || \is_network_admin();
+		
+		if ( ! $is_allowed && ! ( \defined( 'WP_CLI' ) && \constant( 'WP_CLI' ) ) ) {
 			return false;
 		}
 		

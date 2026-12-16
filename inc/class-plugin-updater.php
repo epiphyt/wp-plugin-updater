@@ -35,6 +35,11 @@ class Plugin_Updater {
 	private License $license;
 	
 	/**
+	 * @var		\epiphyt\Plugin_Updater\License_Options License credentials handler
+	 */
+	private License_Options $license_options;
+	
+	/**
 	 * @var		\epiphyt\Plugin_Updater\Migration Migration handler
 	 */
 	private Migration $migration;
@@ -69,6 +74,7 @@ class Plugin_Updater {
 		$this->config = $config;
 		$this->cron = new Cron( $config );
 		$this->license = new License( $config, $storage, $config->create_license_client() );
+		$this->license_options = new License_Options( $config, $storage );
 		$this->migration = new Migration( $config, $storage );
 		$this->notices = new Notices( $config, $this->license );
 		$this->update_client = $config->create_update_client( $this->license );
@@ -109,6 +115,7 @@ class Plugin_Updater {
 		
 		$this->cron->register_hooks();
 		$this->license->register_hooks();
+		$this->license_options->register_hooks();
 		$this->migration->register_hooks();
 		$this->notices->register_hooks();
 		$this->package_mover->register_hooks();
@@ -180,6 +187,17 @@ class Plugin_Updater {
 	 */
 	public function get_license(): License {
 		return $this->license;
+	}
+	
+	/**
+	 * Get the license credentials handler.
+	 * 
+	 * @since	1.2.0
+	 * 
+	 * @return	\epiphyt\Plugin_Updater\License_Options License credentials handler
+	 */
+	public function get_license_options(): License_Options {
+		return $this->license_options;
 	}
 	
 	/**

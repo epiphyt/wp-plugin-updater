@@ -2,6 +2,7 @@ parameters:
   level: 9
   paths:
     - inc/
+    - register.php
   scanDirectories:
     - vendor/php-stubs
   treatPhpDocTypesAsCertain: false
