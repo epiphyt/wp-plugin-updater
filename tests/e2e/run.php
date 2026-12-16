@@ -90,6 +90,7 @@ function build_plugin(string $root, string $e2e, string $work, string $version, 
     rmdir_recursive($target);
     copy_recursive($e2e . '/fixtures/fake-plugin', $target);
     copy_recursive($root . '/inc', $target . '/vendor/epiphyt/wp-plugin-updater/inc');
+    copy($root . '/register.php', $target . '/vendor/epiphyt/wp-plugin-updater/register.php');
 
     $file = $target . '/fake-plugin.php';
     $contents = (string) file_get_contents($file);
