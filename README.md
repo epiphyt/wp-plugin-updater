@@ -122,6 +122,12 @@ installed the plugin. Entering credentials removes it and resets the delay.
 The text is `MISSING_CREDENTIALS_NOTICE` followed by `ACTIVATION_FAILED_ROW_HINT`,
 both receiving the product name.
 
+Updates are looked up and displayed regardless, so the user knows what they are
+missing. The default client offers them without a download URL, since the server
+would refuse the download: WordPress then reports that the automatic update is
+unavailable and does not attempt one in the background. As soon as the credentials
+change, the cached update data is discarded and the next check offers the download.
+
 ## Custom servers
 
 `update_url` and `license_servers` point the default clients at a different host,
@@ -206,7 +212,9 @@ list. Two rules matter:
   itself, so the URL has to carry whatever authenticates the download. Unless the
   URL already contains both `email` and `license_key`, this package appends
   `email`, `license_key`, `platform` and `product_id` to it – which is how the
-  default server authenticates downloads. Return a URL that already carries those
+  default server authenticates downloads. Omit `download_url` while the download
+  would be refused, e.g. because there are no credentials yet: the update is then
+  displayed, but cannot be started. Return a URL that already carries those
   two parameters to suppress that, for instance a signed one-time URL, and the
   credentials are then not sent to the download host at all.
 

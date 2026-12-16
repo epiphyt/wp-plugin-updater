@@ -231,8 +231,9 @@ if ($action === 'get_metadata') {
         'version' => OFFERED_VERSION,
     ];
 
-    // the real server only includes the download URL for a valid license
-    if ($licensed) {
+    // the real server withholds the download URL for an invalid license, but
+    // includes it without any credentials – only the download itself is refused
+    if ($licensed || !isset($params['license_key'])) {
         $metadata['download_url'] = $base . '/?action=download';
     }
 

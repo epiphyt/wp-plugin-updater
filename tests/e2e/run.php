@@ -375,6 +375,23 @@ foreach ($matrices as $current) {
         ($steps['is_multisite'] ?? null) === ($current === 'multisite')
     );
     check($failures, $current . ': version before is 1.0.0', ($steps['version_before'] ?? null) === '1.0.0');
+    check(
+        $failures,
+        $current . ': update displayed without credentials',
+        ($steps['unlicensed_version'] ?? null) === OFFERED_VERSION,
+        var_export($steps['unlicensed_version'] ?? null, true)
+    );
+    check(
+        $failures,
+        $current . ': no download and no automatic update without credentials',
+        ($steps['unlicensed_package'] ?? null) === '' && ($steps['unlicensed_autoupdate_disabled'] ?? null) === true,
+        var_export($steps['unlicensed_package'] ?? null, true)
+    );
+    check(
+        $failures,
+        $current . ': offer discarded after entering credentials',
+        ($steps['unlicensed_offer_discarded'] ?? null) === true
+    );
     check($failures, $current . ': license activated', ($steps['license_activated'] ?? null) === true);
     check($failures, $current . ': update offered', ($steps['update_offered'] ?? null) === true);
     check(

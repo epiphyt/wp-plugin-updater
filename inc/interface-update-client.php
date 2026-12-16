@@ -25,7 +25,7 @@ interface Update_Client_Interface {
 	 * All keys are optional, and anything not listed here is ignored:
 	 * 
 	 * - ‘version’ string The offered version, compared against the installed one
-	 * - ‘download_url’ string URL of the ZIP file
+	 * - ‘download_url’ string URL of the ZIP file, omitted if it cannot be downloaded
 	 * - ‘name’ string Display name, defaults to the configured product name
 	 * - ‘homepage’ string Product URL
 	 * - ‘author’ string Author name

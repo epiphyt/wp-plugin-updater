@@ -44,6 +44,17 @@ $pluginFile = WP_PLUGIN_DIR . '/' . $basename;
 $record('is_multisite', is_multisite());
 $record('version_before', get_plugin_data($pluginFile, false, false)['Version']);
 
+// without credentials the update is displayed, but cannot be installed; the
+// check WordPress ran before the plugin was active does not know about it
+delete_site_transient('update_plugins');
+wp_update_plugins();
+
+$unlicensed = get_site_transient('update_plugins')->response[$basename] ?? null;
+
+$record('unlicensed_version', $unlicensed->new_version ?? null);
+$record('unlicensed_package', $unlicensed->package ?? null);
+$record('unlicensed_autoupdate_disabled', $unlicensed->disable_autoupdate ?? false);
+
 // store credentials the way the host plugin's settings form would
 $option = [
     'license_email' => 'licensee@example.com',
@@ -80,8 +91,9 @@ $record('injected_unknown_error', $updater->get_config()->get_string(
     \epiphyt\Plugin_Updater\Strings::UNKNOWN_ERROR
 ));
 
-// force a fresh update check
-delete_site_transient('update_plugins');
+// entering the credentials has to discard the offer without a package
+$record('unlicensed_offer_discarded', get_site_transient('update_plugins') === false);
+
 wp_update_plugins();
 
 $updates = get_site_transient('update_plugins');
