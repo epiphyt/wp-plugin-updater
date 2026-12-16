@@ -426,6 +426,21 @@ foreach ($matrices as $current) {
         count($activations) === 1,
         (string) count($activations)
     );
+
+    $reminder = 'INJECTED_MISSING_CREDENTIALS_NOTICE Fake Plugin';
+
+    check(
+        $failures,
+        $current . ': no credentials reminder right away',
+        !str_contains($steps['reminder_immediately'] ?? $reminder, $reminder)
+    );
+    // once as a notice, once as a plugin row
+    check(
+        $failures,
+        $current . ': credentials reminder after the delay',
+        substr_count($steps['reminder_after_delay'] ?? '', $reminder) === 2,
+        var_export($steps['reminder_after_delay'] ?? null, true)
+    );
 }
 
 say('');

@@ -203,6 +203,46 @@ final class Notices {
 	}
 	
 	/**
+	 * Output a notice if no license credentials have been entered.
+	 */
+	public function missing_credentials_notice(): void {
+		if ( ! $this->is_relevant_screen() || ! $this->license->is_credentials_reminder_due() ) {
+			return;
+		}
+		
+		$this->render_notice(
+			\sprintf(
+				$this->config->get_string( Strings::MISSING_CREDENTIALS_NOTICE ),
+				$this->config->get_product_name()
+			),
+			\sprintf(
+				$this->config->get_string( Strings::ACTIVATION_FAILED_ROW_HINT ),
+				$this->config->get_product_name()
+			),
+			'warning'
+		);
+	}
+	
+	/**
+	 * Output a plugin row if no license credentials have been entered.
+	 */
+	public function missing_credentials_row(): void {
+		if ( ! $this->license->is_credentials_reminder_due() ) {
+			return;
+		}
+		
+		$message = \sprintf(
+			$this->config->get_string( Strings::MISSING_CREDENTIALS_NOTICE ),
+			$this->config->get_product_name()
+		) . ' ' . \sprintf(
+			$this->config->get_string( Strings::ACTIVATION_FAILED_ROW_HINT ),
+			$this->config->get_product_name()
+		);
+		
+		$this->render_row( \esc_html( $message ) . '<br>' . $this->get_settings_link(), 'warning' );
+	}
+	
+	/**
 	 * Register all hooks.
 	 */
 	public function register_hooks(): void {
@@ -210,10 +250,13 @@ final class Notices {
 		
 		\add_action( 'admin_notices', [ $this, 'activation_failed_notice' ], 100 );
 		\add_action( 'admin_notices', [ $this, 'deactivation_failed_notice' ], 100 );
+		\add_action( 'admin_notices', [ $this, 'missing_credentials_notice' ], 100 );
 		\add_action( 'network_admin_notices', [ $this, 'activation_failed_notice' ], 100 );
 		\add_action( 'network_admin_notices', [ $this, 'deactivation_failed_notice' ], 100 );
+		\add_action( 'network_admin_notices', [ $this, 'missing_credentials_notice' ], 100 );
 		\add_action( 'after_plugin_row_' . $basename, [ $this, 'activation_failed_row' ], 20 );
 		\add_action( 'after_plugin_row_' . $basename, [ $this, 'expired_row' ], 20 );
+		\add_action( 'after_plugin_row_' . $basename, [ $this, 'missing_credentials_row' ], 20 );
 	}
 	
 	/**
@@ -221,8 +264,9 @@ final class Notices {
 	 * 
 	 * @param	string	$title Notice title
 	 * @param	string	$message Notice message
+	 * @param	string	$type Notice type
 	 */
-	private function render_notice( string $title, string $message ): void {
+	private function render_notice( string $title, string $message, string $type = 'error' ): void {
 		$link = $this->get_settings_link();
 		
 		\wp_admin_notice(
@@ -233,7 +277,7 @@ final class Notices {
 				$link !== '' ? '<br>' . \wp_kses_post( $link ) : ''
 			),
 			[
-				'type' => 'error',
+				'type' => $type,
 			]
 		);
 	}
@@ -242,8 +286,9 @@ final class Notices {
 	 * Output a plugin row.
 	 * 
 	 * @param	string	$content Escaped row content
+	 * @param	string	$type Notice type
 	 */
-	private function render_row( string $content ): void {
+	private function render_row( string $content, string $type = 'error' ): void {
 		$basename = $this->config->get_plugin_basename();
 		?>
 		<tr class="plugin-update-tr active">
@@ -257,7 +302,7 @@ final class Notices {
 							'notice-alt',
 							'update-message',
 						],
-						'type' => 'error',
+						'type' => $type,
 					]
 				);
 				?>

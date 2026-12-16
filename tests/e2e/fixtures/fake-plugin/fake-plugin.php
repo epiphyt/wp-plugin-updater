@@ -87,6 +87,7 @@ use epiphyt\Plugin_Updater\Strings;
 			Strings::UNKNOWN_ERROR => \__( 'INJECTED_UNKNOWN_ERROR', 'fake-plugin' ),
 			Strings::UPGRADE_NOTICE => \__( 'INJECTED_UPGRADE_NOTICE', 'fake-plugin' ),
 			Strings::MISSING_CREDENTIALS => \__( 'INJECTED_MISSING_CREDENTIALS', 'fake-plugin' ),
+			Strings::MISSING_CREDENTIALS_NOTICE => \__( 'INJECTED_MISSING_CREDENTIALS_NOTICE %s', 'fake-plugin' ),
 		] ),
 		update_url: \FAKE_PLUGIN_UPDATE_URL,
 		license_servers: [ \FAKE_PLUGIN_LICENSE_URL ],

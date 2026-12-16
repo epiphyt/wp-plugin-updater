@@ -11,6 +11,8 @@ namespace epiphyt\Plugin_Updater;
  * @package	epiphyt\Plugin_Updater
  */
 final class License {
+	private const CREDENTIALS_REMINDER_DELAY = 3600;
+	
 	private const ERROR_RETRY_INTERVAL = 600;
 	
 	private const SUCCESS_INTERVAL = 3600;
@@ -300,6 +302,17 @@ final class License {
 	}
 	
 	/**
+	 * Check whether complete license credentials are available.
+	 * 
+	 * @return	bool Whether complete license credentials are available
+	 */
+	public function has_credentials(): bool {
+		$credentials = $this->get_credentials();
+		
+		return $credentials !== null && $credentials->is_complete();
+	}
+	
+	/**
 	 * Check whether the last license response failed.
 	 * 
 	 * @return	bool Whether the last response failed
@@ -315,6 +328,25 @@ final class License {
 	 */
 	public function has_failed_deactivation(): bool {
 		return self::response_failed( $this->get_deactivation_response() );
+	}
+	
+	/**
+	 * Check whether the user should be reminded to enter license credentials.
+	 * 
+	 * Not right away: whoever just installed the plugin is most likely about to
+	 * enter them. A failed response has its own notice, which also links to the
+	 * credentials.
+	 * 
+	 * @return	bool Whether the reminder is due
+	 */
+	public function is_credentials_reminder_due(): bool {
+		if ( $this->has_credentials() || $this->has_failed() ) {
+			return false;
+		}
+		
+		$since = $this->storage->get_option( $this->config->get_missing_credentials_since_option_name(), null );
+		
+		return \is_numeric( $since ) && (int) $since <= \time() - self::CREDENTIALS_REMINDER_DELAY;
 	}
 	
 	/**
@@ -493,6 +525,7 @@ final class License {
 		\add_action( 'add_site_option_' . $option_name, [ $this, 'on_site_option_changed' ], 10, 2 );
 		\add_action( 'update_site_option_' . $option_name, [ $this, 'on_site_option_changed' ], 10, 2 );
 		\add_action( $this->config->get_cron_hook(), [ $this, 'on_cron' ] );
+		\add_action( 'admin_init', [ $this, 'track_missing_credentials' ] );
 	}
 	
 	/**
@@ -537,6 +570,30 @@ final class License {
 			'success' => false,
 			'timestamp' => \time(),
 		];
+	}
+	
+	/**
+	 * Remember since when license credentials are missing.
+	 * 
+	 * The package never learns when the plugin was installed, so the first admin
+	 * request without credentials starts the clock. Entering credentials resets
+	 * it, which grants the same delay again after removing them.
+	 */
+	public function track_missing_credentials(): void {
+		$option_name = $this->config->get_missing_credentials_since_option_name();
+		$is_tracked = $this->storage->has_option( $option_name );
+		
+		if ( $this->has_credentials() ) {
+			if ( $is_tracked ) {
+				$this->storage->delete_option( $option_name );
+			}
+			
+			return;
+		}
+		
+		if ( ! $is_tracked ) {
+			$this->storage->add_option( $option_name, \time() );
+		}
 	}
 	
 	/**

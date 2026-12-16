@@ -124,4 +124,35 @@ $record('version_after', file_exists($pluginFile)
     : null);
 $record('installed_in_correct_directory', is_dir(WP_PLUGIN_DIR . '/fake-plugin'));
 
+// without credentials the user is reminded to enter them, but only after a delay
+if (is_multisite()) {
+    delete_site_option('fake_plugin_license_options');
+} else {
+    delete_option('fake_plugin_license_options');
+}
+
+wp_set_current_user(1);
+$GLOBALS['pagenow'] = 'plugins.php';
+
+$render = static function () use ($basename): string {
+    ob_start();
+    do_action(is_multisite() ? 'network_admin_notices' : 'admin_notices');
+    do_action('after_plugin_row_' . $basename, $basename, [], 'all');
+
+    return (string) ob_get_clean();
+};
+$sinceOption = $updater->get_config()->get_missing_credentials_since_option_name();
+
+$updater->get_license()->track_missing_credentials();
+$record('reminder_immediately', $render());
+
+if (is_multisite()) {
+    update_site_option($sinceOption, time() - HOUR_IN_SECONDS);
+} else {
+    update_option($sinceOption, time() - HOUR_IN_SECONDS);
+}
+
+$updater->get_license()->track_missing_credentials();
+$record('reminder_after_delay', $render());
+
 file_put_contents('/results/result.json', json_encode($result, JSON_PRETTY_PRINT));

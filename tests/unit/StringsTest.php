@@ -74,6 +74,6 @@ final class StringsTest extends TestCase
         $all = (new Strings())->all();
 
         self::assertArrayHasKey(Strings::UPGRADE_NOTICE, $all);
-        self::assertCount(12, $all);
+        self::assertCount(13, $all);
     }
 }

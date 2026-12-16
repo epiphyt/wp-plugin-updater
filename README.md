@@ -93,7 +93,7 @@ Only the first five arguments are required.
 
 ### Translated strings
 
-`Strings` holds twelve keys, each with an untranslated English fallback. Passing
+`Strings` holds thirteen keys, each with an untranslated English fallback. Passing
 an unknown key triggers `_doing_it_wrong()` rather than failing silently.
 
 Pass them **unescaped** – `__()`, not `esc_html__()`. This package escapes when it
@@ -102,8 +102,8 @@ screen as `&#039;`.
 
 `ACTIVATION_FAILED_NOTICE`, `ACTIVATION_FAILED_ROW`, `ACTIVATION_FAILED_ROW_HINT`,
 `DEACTIVATION_FAILED_NOTICE`, `EDIT_CREDENTIALS`, `EXPIRED_NOTICE`,
-`INVALID_REQUEST`, `MISSING_CREDENTIALS`, `RENEWAL_LINK_TEXT`, `RENEWAL_URL`,
-`UNKNOWN_ERROR`, `UPGRADE_NOTICE`.
+`INVALID_REQUEST`, `MISSING_CREDENTIALS`, `MISSING_CREDENTIALS_NOTICE`,
+`RENEWAL_LINK_TEXT`, `RENEWAL_URL`, `UNKNOWN_ERROR`, `UPGRADE_NOTICE`.
 
 Because the strings live in *your* plugin's source, `wp i18n make-pot` picks them
 up where they are. Do **not** add `vendor/` to the scan path – this package
@@ -111,6 +111,16 @@ contains no translatable strings, and scanning it would emit phantom entries.
 
 Site-level overrides are possible through the `epiphyt_plugin_updater_string`
 filter and its per-plugin variant `epiphyt_plugin_updater_string_{plugin_key}`.
+
+## Missing credentials
+
+If no complete license credentials are available, a warning appears in the plugin
+list and on your license screen. It is delayed by one hour, counted from the first
+admin request without credentials, so it does not greet someone who has just
+installed the plugin. Entering credentials removes it and resets the delay.
+
+The text is `MISSING_CREDENTIALS_NOTICE` followed by `ACTIVATION_FAILED_ROW_HINT`,
+both receiving the product name.
 
 ## Custom servers
 
@@ -341,6 +351,7 @@ All options this package owns are prefixed per plugin:
 
 - `epiphyt_updater_{plugin_key}_license_response`
 - `epiphyt_updater_{plugin_key}_deactivation_response`
+- `epiphyt_updater_{plugin_key}_missing_credentials_since`
 - `epiphyt_updater_{plugin_key}_schema` (and `_schema_migration`)
 - transients `epiphyt_updater_{plugin_key}_update_check` and `_request_time`
 
