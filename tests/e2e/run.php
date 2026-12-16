@@ -383,14 +383,23 @@ foreach ($matrices as $current) {
     );
     check(
         $failures,
-        $current . ': no download and no automatic update without credentials',
-        ($steps['unlicensed_package'] ?? null) === '' && ($steps['unlicensed_autoupdate_disabled'] ?? null) === true,
+        $current . ': no download without credentials',
+        ($steps['unlicensed_package'] ?? null) === '',
         var_export($steps['unlicensed_package'] ?? null, true)
     );
     check(
         $failures,
+        $current . ': failed automatic update is reported by email',
+        ($steps['unlicensed_autoupdate_version'] ?? null) === '1.0.0'
+            && count($steps['unlicensed_autoupdate_mails'] ?? []) === 1
+            && str_contains($steps['unlicensed_autoupdate_mails'][0], 'Fake Plugin (from version 1.0.0 to')
+            && !str_contains($steps['unlicensed_autoupdate_mails'][0], 'loopback'),
+        var_export($steps['unlicensed_autoupdate_mails'] ?? null, true)
+    );
+    check(
+        $failures,
         $current . ': offer discarded after entering credentials',
-        ($steps['unlicensed_offer_discarded'] ?? null) === true
+        ($steps['unlicensed_offer_cached'] ?? null) === true && ($steps['unlicensed_offer_discarded'] ?? null) === true
     );
     check($failures, $current . ': license activated', ($steps['license_activated'] ?? null) === true);
     check($failures, $current . ': update offered', ($steps['update_offered'] ?? null) === true);

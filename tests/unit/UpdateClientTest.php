@@ -89,8 +89,9 @@ final class UpdateClientTest extends TestCase
     }
 
     /**
-     * The update has to be visible, but the server refuses the download, so
-     * neither the user nor the automatic updater may be sent there.
+     * The update has to be visible, but the server refuses the download, so the
+     * user must not be sent there. Automatic updates stay enabled on purpose:
+     * their failure is what makes WordPress inform the site admin by email.
      */
     #[DataProvider('provideMissingCredentials')]
     public function testUpdateIsOfferedWithoutDownloadIfCredentialsAreMissing(mixed $credentials): void
@@ -103,7 +104,7 @@ final class UpdateClientTest extends TestCase
         self::assertArrayNotHasKey('download_url', $metadata);
         self::assertSame('1.1.0', $update->new_version);
         self::assertSame('', $update->package);
-        self::assertTrue($update->disable_autoupdate);
+        self::assertObjectNotHasProperty('disable_autoupdate', $update);
     }
 
     /**
@@ -125,6 +126,5 @@ final class UpdateClientTest extends TestCase
         self::assertSame('KEY', $this->sent['license_key']);
         self::assertStringStartsWith(self::DOWNLOAD_URL, $update->package);
         self::assertStringContainsString('license_key=KEY', $update->package);
-        self::assertObjectNotHasProperty('disable_autoupdate', $update);
     }
 }

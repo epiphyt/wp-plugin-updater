@@ -125,8 +125,10 @@ both receiving the product name.
 Updates are looked up and displayed regardless, so the user knows what they are
 missing. The default client offers them without a download URL, since the server
 would refuse the download: WordPress then reports that the automatic update is
-unavailable and does not attempt one in the background. As soon as the credentials
-change, the cached update data is discarded and the next check offers the download.
+unavailable. If automatic updates are enabled for the plugin, they deliberately
+still run and fail, because WordPress then informs the site admin by email – once
+per version. As soon as the credentials change, the cached update data is discarded
+and the next check offers the download.
 
 ## Custom servers
 

@@ -53,7 +53,38 @@ $unlicensed = get_site_transient('update_plugins')->response[$basename] ?? null;
 
 $record('unlicensed_version', $unlicensed->new_version ?? null);
 $record('unlicensed_package', $unlicensed->package ?? null);
-$record('unlicensed_autoupdate_disabled', $unlicensed->disable_autoupdate ?? false);
+
+// an automatic update has to fail, so that WordPress informs the admin by email
+$mails = [];
+
+add_filter('pre_wp_mail', static function ($return, array $mail) use (&$mails): bool {
+    $mails[] = $mail['subject'] . "\n" . $mail['message'];
+
+    return true;
+}, 10, 2);
+
+foreach (['core', 'theme', 'translation'] as $type) {
+    add_filter('auto_update_' . $type, '__return_false');
+}
+
+// WordPress checks the site for fatal errors afterward; this site cannot reach
+// itself, which would be reported as the failure instead of the missing package
+add_filter('pre_http_request', static function ($response, array $args, string $url) {
+    return str_contains($url, 'wp_scrape_key=')
+        ? ['body' => '', 'cookies' => [], 'headers' => [], 'response' => ['code' => 200, 'message' => 'OK']]
+        : $response;
+}, 10, 3);
+
+update_site_option('auto_update_plugins', [$basename]);
+
+require_once ABSPATH . 'wp-admin/includes/class-wp-automatic-updater.php';
+
+(new WP_Automatic_Updater())->run();
+
+update_site_option('auto_update_plugins', []);
+$record('unlicensed_autoupdate_mails', $mails);
+$record('unlicensed_autoupdate_version', get_plugin_data($pluginFile, false, false)['Version']);
+$record('unlicensed_offer_cached', isset(get_site_transient('update_plugins')->response[$basename]));
 
 // store credentials the way the host plugin's settings form would
 $option = [

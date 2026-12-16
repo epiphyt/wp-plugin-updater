@@ -148,12 +148,6 @@ final class Update_Response {
 		$update->url = \is_string( $metadata['homepage'] ?? null ) ? $metadata['homepage'] : '';
 		$update->version = $version;
 		
-		// WordPress would attempt an automatic update even without a package, fail
-		// and report that by email
-		if ( $update->package === '' ) {
-			$update->disable_autoupdate = true;
-		}
-		
 		if ( $version !== '' && $this->license->is_expired( $version ) ) {
 			$update->upgrade_notice = $this->config->get_string( Strings::UPGRADE_NOTICE );
 		}
