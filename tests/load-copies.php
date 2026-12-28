@@ -17,7 +17,8 @@ function did_action(string $hook): int
     return 0;
 }
 
-function add_action(string $hook, callable $callback, int $priority = 10): void
+// has to accept the same arguments as in WordPress, since IDEs use this declaration
+function add_action(string $hook, callable $callback, int $priority = 10, int $accepted_args = 1): void
 {
     global $callbacks;
 
