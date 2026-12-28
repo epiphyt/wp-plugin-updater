@@ -388,6 +388,19 @@ foreach ($matrices as $current) {
         ($steps['unlicensed_package'] ?? null) === '',
         var_export($steps['unlicensed_package'] ?? null, true)
     );
+
+    foreach (['cli_check_update' => 'plugin check-update', 'cli_list' => 'plugin list'] as $step => $command) {
+        $output = $steps[$step] ?? [];
+        $rows = json_decode($output['stdout'] ?? '', true);
+
+        check(
+            $failures,
+            $current . ': wp ' . $command . ' ignores stale caches',
+            ($output['is_stale'] ?? null) === true && ($rows[0]['update_version'] ?? null) === OFFERED_VERSION,
+            var_export($output, true)
+        );
+    }
+
     check(
         $failures,
         $current . ': failed automatic update is reported by email',
