@@ -54,6 +54,33 @@ $unlicensed = get_site_transient('update_plugins')->response[$basename] ?? null;
 $record('unlicensed_version', $unlicensed->new_version ?? null);
 $record('unlicensed_package', $unlicensed->package ?? null);
 
+// both WP-CLI commands have to find the update although the caches, filled
+// moments ago, do not know about it yet
+$metadataTransient = (string) \epiphyt\Plugin_Updater\Registry::get($basename)
+    ?->get_config()
+    ->get_update_transient_name();
+$runWithStaleCaches = static function (string $command) use ($basename, $metadataTransient) {
+    $setTransient = is_multisite() ? 'set_site_transient' : 'set_transient';
+    $setTransient($metadataTransient, ['version' => '1.0.0'], HOUR_IN_SECONDS);
+
+    // runs through the filter of the package, which adds the stale metadata
+    $updates = get_site_transient('update_plugins');
+    $updates->last_checked = time();
+    set_site_transient('update_plugins', $updates);
+
+    $isStale = !isset(get_site_transient('update_plugins')->response[$basename]);
+    $output = WP_CLI::runcommand($command . ' --format=json', [
+        'exit_error' => false,
+        'launch' => false,
+        'return' => 'all',
+    ]);
+
+    return ['is_stale' => $isStale, 'stderr' => $output->stderr, 'stdout' => $output->stdout];
+};
+
+$record('cli_check_update', $runWithStaleCaches('plugin check-update fake-plugin'));
+$record('cli_list', $runWithStaleCaches('plugin list --name=fake-plugin --fields=name,update_version'));
+
 // an automatic update has to fail, so that WordPress informs the admin by email
 $mails = [];
 

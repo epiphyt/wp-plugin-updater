@@ -26,6 +26,11 @@ final class Update_Checker {
 	private Config $config;
 	
 	/**
+	 * @var		bool Whether the next lookup bypasses the cache and the throttling
+	 */
+	private bool $is_cache_bypassed = false;
+	
+	/**
 	 * @var		\epiphyt\Plugin_Updater\Update_Response Update response mapper
 	 */
 	private Update_Response $response;
@@ -48,6 +53,16 @@ final class Update_Checker {
 		$this->config = $config;
 		$this->response = $response;
 		$this->storage = $storage;
+	}
+	
+	/**
+	 * Request the metadata from the update server on the next lookup.
+	 * 
+	 * The cached metadata is kept, so it is still available if the request fails
+	 * or if there is no lookup at all.
+	 */
+	public function bypass_cache(): void {
+		$this->is_cache_bypassed = true;
 	}
 	
 	/**
@@ -94,12 +109,23 @@ final class Update_Checker {
 	}
 	
 	/**
+	 * Let the next update check of WordPress request everything anew.
+	 * 
+	 * WordPress skips the check if the last one was less than 12 hours ago, in
+	 * which case this package would not be asked for updates at all.
+	 */
+	public function force_check(): void {
+		$this->bypass_cache();
+		\delete_site_transient( 'update_plugins' );
+	}
+	
+	/**
 	 * Get the metadata of this plugin, cached.
 	 * 
 	 * @return	array<string, mixed>|null Metadata, or null if unavailable
 	 */
 	public function get_metadata(): ?array {
-		if ( ! $this->is_force_check() ) {
+		if ( ! $this->is_cache_bypassed && ! $this->is_force_check() ) {
 			$cached = $this->storage->get_transient( $this->config->get_update_transient_name() );
 			
 			if ( \is_array( $cached ) ) {
@@ -112,6 +138,8 @@ final class Update_Checker {
 			}
 		}
 		
+		// WordPress stores the transient twice per check, one request is enough
+		$this->is_cache_bypassed = false;
 		$this->storage->set_transient(
 			$this->config->get_request_time_transient_name(),
 			\time(),
@@ -217,6 +245,21 @@ final class Update_Checker {
 	}
 	
 	/**
+	 * Register the hooks for WP-CLI commands looking for updates.
+	 * 
+	 * ‘plugin list’ discards the update data of WordPress itself, unless it is
+	 * told to skip the update check.
+	 */
+	private function register_cli_hooks(): void {
+		if ( ! \class_exists( 'WP_CLI', false ) ) {
+			return;
+		}
+		
+		\WP_CLI::add_hook( 'before_invoke:plugin check-update', [ $this, 'force_check' ] );
+		\WP_CLI::add_hook( 'before_invoke:plugin list', [ $this, 'bypass_cache' ] );
+	}
+	
+	/**
 	 * Register all hooks.
 	 */
 	public function register_hooks(): void {
@@ -230,5 +273,7 @@ final class Update_Checker {
 		
 		\add_filter( 'plugins_api', [ $this, 'get_info' ], 10, 3 );
 		\add_filter( 'pre_set_site_transient_update_plugins', [ $this, 'check_updates' ] );
+		
+		$this->register_cli_hooks();
 	}
 }
